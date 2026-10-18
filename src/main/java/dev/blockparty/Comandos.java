@@ -20,11 +20,11 @@ final class Comandos implements TabExecutor {
 
     private static final List<String> PLAYER_SUBCOMMANDS = List.of("join", "leave", "list", "stats", "help");
     private static final List<String> ADMIN_SUBCOMMANDS = List.of("create", "delete", "pos1", "pos2", "setfloor",
-            "setlobby", "setspawn", "setspectator", "setexit", "enable", "disable", "start", "stop", "reload");
+            "setlobby", "setspawn", "setspectator", "setexit", "setmemory", "enable", "disable", "start", "stop", "reload");
     private static final List<String> MOD_SUBCOMMANDS = List.of("start", "stop");
     /** Subcommands whose second argument is an arena name. */
     private static final List<String> WITH_ARENA = List.of("join", "delete", "setfloor", "setlobby", "setspawn",
-            "setspectator", "setexit", "enable", "disable", "start", "stop");
+            "setspectator", "setexit", "setmemory", "enable", "disable", "start", "stop");
 
     private final BlockParty plugin;
     /** Corners marked with /bp pos1 and /bp pos2, per admin. */
@@ -200,6 +200,7 @@ final class Comandos implements TabExecutor {
             }
             case "setfloor" -> setFloor(sender, arena);
             case "setlobby", "setspawn", "setspectator", "setexit" -> setPoint(sender, arena, sub);
+            case "setmemory" -> setMemory(sender, arena, args);
             case "enable" -> {
                 String missing = arena.missing(msg());
                 if (missing != null) {
@@ -329,6 +330,39 @@ final class Comandos implements TabExecutor {
                 "largo", String.valueOf(depth), "bloques", String.valueOf(width * depth), "y", String.valueOf(arena.y)));
     }
 
+    /** Chance (%) of a memory round in this arena, or "default" to use the one in config.yml. */
+    private void setMemory(CommandSender sender, Arena arena, String[] args) {
+        if (args.length < 3) {
+            msg().send(sender, "uso", Map.of("uso", "/bp setmemory " + arena.name + " <0-100|default>"));
+            return;
+        }
+        if (args[2].equalsIgnoreCase("default")) {
+            arena.memoryChance = -1;
+            plugin.arenas().save();
+            msg().send(sender, "memoria-por-defecto", Map.of("arena", arena.name,
+                    "probabilidad", trim(plugin.ajustes().memoryChance)));
+            return;
+        }
+        double chance;
+        try {
+            chance = Double.parseDouble(args[2].replace(',', '.').replace("%", ""));
+        } catch (NumberFormatException e) {
+            chance = -1;
+        }
+        if (chance < 0 || chance > 100) {
+            msg().send(sender, "memoria-invalida");
+            return;
+        }
+        arena.memoryChance = chance;
+        plugin.arenas().save();
+        msg().send(sender, "memoria-guardada", Map.of("arena", arena.name, "probabilidad", trim(chance),
+                "desde", String.valueOf(plugin.ajustes().memoryFromRound)));
+    }
+
+    private static String trim(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
     private void setPoint(CommandSender sender, Arena arena, String which) {
         if (!(sender instanceof Player player)) {
             msg().send(sender, "solo-jugadores");
@@ -368,6 +402,8 @@ final class Comandos implements TabExecutor {
                     options.add(online.getName());
                 }
             }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("setmemory")) {
+            options.addAll(List.of("0", "10", "25", "50", "default"));
         }
         String typed = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         options.removeIf(option -> !option.toLowerCase(Locale.ROOT).startsWith(typed));

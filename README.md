@@ -6,8 +6,17 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
 
 - **Rounds that get harder**: the music and the time to reach the color both get shorter round by round.
 - **Five floor patterns**: mixed random tiles (1x1, 2x2, 3x3), stripes, rings, checkerboard and diagonals, each with a configurable chance.
-- **Note block music**: four built-in melodies, and you can add your own in `config.yml`.
-- **Power-ups** that appear on the floor: speed, super jump, head start (see the next color 1 second early), blindness for everyone else and an extra block that saves you once.
+- **Note block music**: eight built-in melodies (Ode to Joy, Twinkle Twinkle, Korobeiniki, Party, Für Elise, Can-Can, In the Hall of the Mountain King and La Cucaracha), and you can add your own in `config.yml`.
+- **Nine power-ups** that appear on the floor:
+  - **Speed** and **super jump** for a few seconds.
+  - **Head start**: see the next color 1 second early.
+  - **Blindness** for everyone else.
+  - **Extra block**: the block under your feet saves you once.
+  - **Freeze**: everyone else can't move or jump for 2 seconds.
+  - **Teleport**: when the color is called, you are teleported onto the nearest cell of it.
+  - **Push stick**: for 10 seconds, hitting a player knocks them far away (no damage).
+  - **Repaint**: when the color is called, the cells around you turn that color.
+- **Memory rounds**: the floor is shown for a few seconds and then everything turns grey, so players must remember where their color was. Each arena can have its own chance (`/bp setmemory`).
 - **Several arenas** running at the same time, each with its own scoreboard, music and colors.
 - **Join signs** that show the arena state and player count live.
 - **Leave item**: a barrier in the hotbar; right click it to leave the game.
@@ -29,7 +38,7 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
 
 ## Installation
 
-1. Download `BlockParty-1.0.0.jar` and put it in your server's `plugins` folder.
+1. Download `BlockParty-1.1.0.jar` and put it in your server's `plugins` folder.
 2. Restart the server. A full restart is needed; `/reload` is not enough.
 3. Build an arena and set it up. See **[docs/SETUP.md](docs/SETUP.md)**.
 
@@ -61,6 +70,7 @@ Alias: `/bp` = `/blockparty`.
 | `/bp pos1` / `/bp pos2` | Mark the floor corners (the block you are looking at) | `blockparty.admin` |
 | `/bp setfloor <arena>` | Save the floor (pos1/pos2 or the WorldEdit selection) | `blockparty.admin` |
 | `/bp setlobby\|setspawn\|setspectator\|setexit <arena>` | Set a point where you stand | `blockparty.admin` |
+| `/bp setmemory <arena> <0-100\|default>` | Chance (%) of a memory round in that arena (`default` = the one in `config.yml`) | `blockparty.admin` |
 | `/bp enable\|disable <arena>` | Enable or disable an arena | `blockparty.admin` |
 | `/bp start <arena>` | Start now, without waiting for the countdown | `blockparty.admin` or `blockparty.moderar` |
 | `/bp stop <arena>` | Stop the game (no winners, no rewards) | `blockparty.admin` or `blockparty.moderar` |
@@ -90,6 +100,8 @@ Language: set `language: en` or `language: es` in `config.yml`. For another lang
 
 After changing anything: `/bp reload`.
 
+**Updating from an older version:** replace the jar and restart. BlockParty adds the new settings of each version to your existing `config.yml` by itself (keeping all your values), and new messages use the bundled text until you add them to your messages file. The changes of each version are in **[CHANGELOG.md](CHANGELOG.md)**.
+
 ## Building from source
 
 Requires **JDK 25** and **Maven**:
@@ -98,7 +110,7 @@ Requires **JDK 25** and **Maven**:
 mvn package
 ```
 
-The plugin jar is created at `target/BlockParty-1.0.0.jar`.
+The plugin jar is created at `target/BlockParty-1.1.0.jar`.
 
 ## Documentation
 

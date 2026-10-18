@@ -63,7 +63,17 @@ Then run `/bp reload`, and put the values back when you are done.
 - [ ] **Head start**: 1 second before the music stops you see "Next color: …" and the block in your hotbar.
 - [ ] **Blindness**: everyone else gets 3 s of blindness and a message.
 - [ ] **Extra block**: stand on a wrong color → your block does not disappear and you see "Your extra block saved you!".
+- [ ] **Freeze**: the others can't walk or jump for 2 s, see frost on the screen, snowflakes and a message.
+- [ ] **Teleport**: when the color is called you appear on the nearest cell of that color, with a sound.
+- [ ] **Push stick**: a glowing stick appears in your hand for 10 s. Hitting another player pushes them far, with no damage. When it runs out it disappears and a message says so. It also works in a world with PvP off.
+- [ ] **Repaint**: when the color is called, the 3x3 cells around you turn that color.
 - [ ] With `potenciadores.activado: false` they no longer appear.
+
+## F2. Memory rounds (with `/bp setmemory <arena> 100`)
+- [ ] From round 2, after the floor is painted: title "MEMORY ROUND!", a yellow bar counting down 3 s, then the whole floor turns grey and the music starts.
+- [ ] When the color is called, the hotbar shows it; only the cells that really were that color stay, and they show their color again.
+- [ ] Standing on a grey cell that was another color → you fall.
+- [ ] `/bp setmemory <arena> default` → back to the chance in `config.yml` (0 = no memory rounds).
 
 ## G. End and rewards
 - [ ] **One winner**: when only one is left → title "X WINS!", announcement to the whole server, 50 to the winner and 5 to each player (both see it in chat). Needs Vault + an economy plugin.
@@ -90,3 +100,4 @@ Then run `/bp reload`, and put the values back when you are done.
 - [ ] Set `language: es` and run `/bp reload` → `messages_es.yml` is created and messages are in Spanish.
 - [ ] Set `suelo.tipo-bloque: CONCRETE` and run `/bp reload` → the next game uses concrete.
 - [ ] Add your own melody in `musica.melodias` → it plays in some round.
+- [ ] **Update from 1.0.0**: with your old `config.yml`, start the server with 1.1.0 → the console says "config.yml updated to version 2: … new setting(s) added." and your old values are unchanged.

@@ -1,0 +1,20 @@
+# Changelog
+
+## 1.1.0
+
+### Added
+- **Four new power-ups** (nine in total):
+  - **Freeze**: everyone else can't move or jump for 2 seconds (`segundos-congelar`).
+  - **Teleport**: when the color is called, you are teleported onto the nearest cell of that color.
+  - **Push stick**: for 10 seconds (`segundos-empuje`), hitting another player pushes them far away, with no damage (`fuerza-empuje`). It works even in worlds or regions with PvP off.
+  - **Repaint**: when the color is called, the cells around you turn that color (`radio-repintar`: 1 = 3x3).
+- **Memory rounds**: the floor is shown for a few seconds and then everything turns grey; players must remember where the color was. Chance per arena with `/bp setmemory <arena> <0-100|default>`, or for every arena in `rondas.memoria` (first round, seconds shown, grey block).
+- **Four new melodies**: Für Elise, Can-Can, In the Hall of the Mountain King and La Cucaracha (eight in total).
+- New sounds for the memory round and the new power-ups (`sonidos`).
+- **Automatic config update**: the new settings are added to an existing `config.yml` on the first start (`config-version: 2`), keeping every value you changed.
+
+### Changed
+- `/bp help` lists `/bp setmemory` for admins.
+
+## 1.0.0
+- First release.

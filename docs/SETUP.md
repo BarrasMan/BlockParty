@@ -88,6 +88,7 @@ Other admin commands:
 | `/bp start <arena>` | Start now, without the countdown or the minimum players |
 | `/bp stop <arena>` | Stop the game (no winners, no rewards) |
 | `/bp delete <arena>` | Delete the arena |
+| `/bp setmemory <arena> <0-100\|default>` | Chance (%) of a memory round in this arena; `default` uses `rondas.memoria.probabilidad` |
 | `/bp reload` | Reload `config.yml` and the messages |
 
 Player commands: `/bp join <arena>`, `/bp leave`, `/bp list`, `/bp stats [player]`.
@@ -118,17 +119,25 @@ The setting names are in Spanish; the comments in `config.yml` explain each one 
 | `sala-espera.cuenta-atras` / `cuenta-atras-llena` | Countdown: 30 s, or 10 s when the arena is full |
 | `rondas.maximo` | Maximum rounds (if several players reach it, they all win) |
 | `rondas.musica-*` / `reaccion-*` / `rondas-hasta-minimo` | Increasing difficulty |
+| `rondas.memoria` | Memory rounds: default chance, first round, seconds the floor is shown and the grey block |
 | `suelo.tipo-bloque` | `WOOL`, `CONCRETE` or `TERRACOTTA` |
 | `suelo.colores` | Color palette and the names that are called out |
 | `suelo.patrones` | Chance of each pattern |
 | `suelo.bloques-por-tick` | Lower it (for example to 512) if you notice lag spikes while the floor is painted |
-| `potenciadores` | Power-ups: on/off, chance and each type |
+| `potenciadores` | Power-ups: on/off, chance, the weight of each of the 9 types, and their durations (freeze, push stick), push strength and repaint radius |
 | `objeto-salir` | Leave item in the hotbar (a barrier in the last slot by default): right click = `/bp leave`. It can be disabled or moved to another item or slot. Its name and description are in the messages file (`objeto-salir-nombre`) |
 | `comandos-permitidos` | Commands allowed inside a game |
 | `recompensas` | Money (winner 50, taking part 5) and console commands with `{player}` |
 | `musica.melodias` | Add your own melodies with the same format |
 
 After changing anything: `/bp reload`.
+
+### Memory rounds
+In a memory round the floor is painted as usual and shown for `segundos-a-la-vista` seconds (3 by default) with a "MEMORY ROUND!" title. Then every cell turns grey (`rondas.memoria.bloque`) and the music starts. When the color is called, players must go to where that color was. The cells that stay show their real color again when the others disappear.
+
+- They never happen before round `desde-ronda` (2 by default).
+- The chance is per arena: `/bp setmemory party 20` makes 1 in 5 rounds a memory round in `party`. Arenas without their own value use `rondas.memoria.probabilidad` (0 by default = never).
+- Medium difficulty: 3 seconds to look. Lower it to 2 for harder rounds, raise it to 4 or 5 for easier ones.
 
 ## 6. If something goes wrong
 

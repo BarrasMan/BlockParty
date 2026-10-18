@@ -31,6 +31,8 @@ final class Arena {
     /** 0 = use the global value from config.yml. */
     int minPlayers;
     int maxPlayers;
+    /** Chance (%) of a memory round in this arena; -1 = use rondas.memoria.probabilidad. */
+    double memoryChance = -1;
     final List<String> signs = new ArrayList<>();
     /** Original floor blocks, x-major: index = (x - minX) * depth() + (z - minZ). */
     BlockData[] backup;
@@ -101,6 +103,10 @@ final class Arena {
         return maxPlayers > 0 ? maxPlayers : ajustes.maxPlayers;
     }
 
+    double memoryChance(Ajustes ajustes) {
+        return memoryChance >= 0 ? memoryChance : ajustes.memoryChance;
+    }
+
     void save(ConfigurationSection s) {
         s.set("activada", enabled);
         s.set("mundo", worldName);
@@ -120,6 +126,9 @@ final class Arena {
         }
         if (maxPlayers > 0) {
             s.set("max-jugadores", maxPlayers);
+        }
+        if (memoryChance >= 0) {
+            s.set("memoria", memoryChance);
         }
         s.set("carteles", signs);
     }
@@ -142,6 +151,7 @@ final class Arena {
         arena.exit = location(s, "salida");
         arena.minPlayers = s.getInt("min-jugadores", 0);
         arena.maxPlayers = s.getInt("max-jugadores", 0);
+        arena.memoryChance = s.contains("memoria") ? Math.max(0, Math.min(100, s.getDouble("memoria"))) : -1;
         arena.signs.addAll(s.getStringList("carteles"));
         return arena;
     }

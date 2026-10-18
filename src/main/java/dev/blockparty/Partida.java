@@ -42,7 +42,8 @@ final class Partida {
 
     enum Estado { ESPERANDO, CUENTA_ATRAS, JUGANDO, TERMINANDO, RESTAURANDO }
 
-    private enum Fase { PINTANDO, MUSICA, REACCION, QUITANDO, CAYENDO }
+    /** MEMORIA: memory round, the floor is shown for a few seconds before it turns grey. */
+    private enum Fase { PINTANDO, MEMORIA, MUSICA, REACCION, QUITANDO, CAYENDO }
 
     /** One pending block change of the floor. */
     private record Cambio(int index, BlockData data) {
@@ -85,6 +86,17 @@ final class Partida {
     private Item powerup;
     private final Set<UUID> earlyReveal = new HashSet<>();
     private final Set<UUID> extraBlock = new HashSet<>();
+    /** Power-ups that act when the color is called: teleport onto it / repaint around you. */
+    private final Set<UUID> teleportOnReveal = new HashSet<>();
+    private final Set<UUID> repaintOnReveal = new HashSet<>();
+    /** Ticks left frozen, and ticks left holding the push stick. */
+    private final Map<UUID, Integer> frozen = new HashMap<>();
+    private final Map<UUID, Integer> pushStick = new HashMap<>();
+    private final Map<UUID, Long> lastPush = new HashMap<>();
+
+    private boolean memoryRound;
+    private boolean memoryHidden;
+    private int memoryTicks;
 
     private final BossBar bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.PINK, BossBar.Overlay.PROGRESS);
     private final Marcador scoreboard;
@@ -164,6 +176,7 @@ final class Partida {
         boolean wasAlive = alive.remove(id);
         earlyReveal.remove(id);
         extraBlock.remove(id);
+        clearPersonalEffects(player);
         plugin.untrack(id);
         scoreboard.hide(player);
         player.hideBossBar(bar);
@@ -218,6 +231,7 @@ final class Partida {
             case JUGANDO -> {
                 checkFalls();
                 if (estado == Estado.JUGANDO) {
+                    effectsTick();
                     gameTick();
                 }
             }
@@ -334,6 +348,10 @@ final class Partida {
         for (int i = 0; i < grid.length; i++) {
             queue.add(new Cambio(i, palette.get(grid[i]).data()));
         }
+        double memoryChance = arena.memoryChance(plugin.ajustes());
+        memoryRound = round >= plugin.ajustes().memoryFromRound && memoryChance > 0
+                && random.nextDouble() * 100 < memoryChance;
+        memoryHidden = false;
         clearHotbars();
         removePowerup();
     }
@@ -342,7 +360,22 @@ final class Partida {
         switch (fase) {
             case PINTANDO -> {
                 if (queue.isEmpty()) {
-                    startMusic();
+                    if (memoryRound && !memoryHidden) {
+                        startMemory();
+                    } else {
+                        startMusic();
+                    }
+                }
+            }
+            case MEMORIA -> {
+                phaseTicks--;
+                bar.progress(Math.max(0f, phaseTicks / (float) memoryTicks));
+                if (phaseTicks % 20 == 0) {
+                    bar.name(plugin.mensajes().get("barra-memoria",
+                            Map.of("segundos", String.valueOf((phaseTicks + 19) / 20))));
+                }
+                if (phaseTicks <= 0) {
+                    hideFloor();
                 }
             }
             case MUSICA -> {
@@ -374,6 +407,35 @@ final class Partida {
                 }
             }
         }
+    }
+
+    /** Memory round: everyone gets a few seconds to learn the floor before it turns grey. */
+    private void startMemory() {
+        fase = Fase.MEMORIA;
+        memoryTicks = Math.max(20, (int) Math.round(plugin.ajustes().memorySeconds * 20));
+        phaseTicks = memoryTicks;
+        bar.color(BossBar.Color.YELLOW);
+        bar.name(plugin.mensajes().get("barra-memoria", Map.of("segundos", String.valueOf((memoryTicks + 19) / 20))));
+        bar.progress(1f);
+        Component main = plugin.mensajes().get("titulo-memoria");
+        Component sub = plugin.mensajes().get("subtitulo-memoria");
+        forEachPlayer(p -> {
+            p.showBossBar(bar);
+            p.showTitle(title(main, sub, 100, memoryTicks * 50, 200));
+            plugin.sound(p, "memoria-empieza", 1f);
+        });
+    }
+
+    /** The colors stay in the grid (they decide who falls); only what is seen turns grey. */
+    private void hideFloor() {
+        memoryHidden = true;
+        BlockData grey = plugin.ajustes().memoryBlock;
+        for (int i = 0; i < grid.length; i++) {
+            queue.add(new Cambio(i, grey));
+        }
+        fase = Fase.PINTANDO;
+        broadcast("memoria-oculta", Map.of());
+        forEachPlayer(p -> plugin.sound(p, "memoria-oculta", 1f));
     }
 
     private void startMusic() {
@@ -438,6 +500,69 @@ final class Partida {
                 fillHotbar(p, color);
             }
         });
+        repaintAround();
+        teleportToColor();
+    }
+
+    /** "Repaint" power-up: the cells around the player become the called color. */
+    private void repaintAround() {
+        int radius = plugin.ajustes().repaintRadius;
+        BlockData data = palette.get(target).data();
+        for (UUID id : repaintOnReveal) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || !alive.contains(id)) {
+                continue;
+            }
+            Location at = player.getLocation();
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    int index = arena.indexAt(at.getBlockX() + dx, at.getBlockZ() + dz);
+                    if (index >= 0) {
+                        grid[index] = target;
+                        queue.add(new Cambio(index, data));
+                    }
+                }
+            }
+            plugin.sound(player, "repintar", 1f);
+            plugin.mensajes().send(player, "potenciador-repintar-usado");
+        }
+        repaintOnReveal.clear();
+    }
+
+    /** "Teleport" power-up: straight onto the nearest cell of the called color. */
+    private void teleportToColor() {
+        for (UUID id : teleportOnReveal) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || !alive.contains(id)) {
+                continue;
+            }
+            Location at = player.getLocation();
+            int best = -1;
+            double bestDistance = Double.MAX_VALUE;
+            for (int i = 0; i < grid.length; i++) {
+                if (grid[i] != target) {
+                    continue;
+                }
+                double dx = arena.minX + i / arena.depth() + 0.5 - at.getX();
+                double dz = arena.minZ + i % arena.depth() + 0.5 - at.getZ();
+                double distance = dx * dx + dz * dz;
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = i;
+                }
+            }
+            if (best < 0) {
+                continue;
+            }
+            Location destination = new Location(arena.world(), arena.minX + best / arena.depth() + 0.5, arena.y + 1,
+                    arena.minZ + best % arena.depth() + 0.5, at.getYaw(), at.getPitch());
+            player.getWorld().spawnParticle(org.bukkit.Particle.PORTAL, at.clone().add(0, 1, 0), 30, 0.3, 0.6, 0.3);
+            player.teleport(destination);
+            player.setVelocity(new Vector(0, 0, 0));
+            plugin.sound(player, "teletransporte", 1f);
+            plugin.mensajes().send(player, "potenciador-teletransporte-usado");
+        }
+        teleportOnReveal.clear();
     }
 
     private void removeOtherColors() {
@@ -463,9 +588,13 @@ final class Partida {
             }
         }
         extraBlock.clear();
+        BlockData targetData = palette.get(target).data();
         for (int i = 0; i < grid.length; i++) {
             if (!keep[i]) {
                 queue.add(new Cambio(i, AIR));
+            } else if (memoryHidden) {
+                // Memory round: the cells that stay show their real color again.
+                queue.add(new Cambio(i, targetData));
             }
         }
         clearHotbars();
@@ -519,6 +648,7 @@ final class Partida {
         roundReached.put(id, round);
         earlyReveal.remove(id);
         extraBlock.remove(id);
+        clearPersonalEffects(player);
         player.getInventory().clear();
         plugin.giveLeaveItem(player);
         player.setFallDistance(0f);
@@ -594,8 +724,166 @@ final class Partida {
                 }
             }
             case BLOQUE_EXTRA -> extraBlock.add(player.getUniqueId());
+            case CONGELAR -> {
+                int ticks = (int) Math.round(ajustes.freezeSeconds * 20);
+                for (UUID id : alive) {
+                    Player other = Bukkit.getPlayer(id);
+                    if (other != null && !other.equals(player)) {
+                        freeze(other, ticks);
+                        plugin.mensajes().send(other, "potenciador-congelar-recibido", Map.of("player", player.getName()));
+                    }
+                }
+            }
+            case TELETRANSPORTE -> teleportOnReveal.add(player.getUniqueId());
+            case EMPUJE -> givePushStick(player, ajustes.pushSeconds * 20);
+            case REPINTAR -> repaintOnReveal.add(player.getUniqueId());
         }
         plugin.mensajes().send(player, "potenciador-" + type.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+    }
+
+    // ---------------------------------------------------------------- freeze and push stick
+
+    /** Counts down the frozen players and the push sticks. */
+    private void effectsTick() {
+        if (!frozen.isEmpty()) {
+            for (UUID id : new ArrayList<>(frozen.keySet())) {
+                int left = frozen.get(id) - 1;
+                Player player = Bukkit.getPlayer(id);
+                if (left <= 0 || player == null) {
+                    frozen.remove(id);
+                    if (player != null) {
+                        unfreeze(player);
+                    }
+                } else {
+                    frozen.put(id, left);
+                    if (left % 5 == 0) {
+                        player.getWorld().spawnParticle(org.bukkit.Particle.SNOWFLAKE,
+                                player.getLocation().add(0, 1, 0), 6, 0.3, 0.6, 0.3, 0.01);
+                    }
+                }
+            }
+        }
+        if (!pushStick.isEmpty()) {
+            for (UUID id : new ArrayList<>(pushStick.keySet())) {
+                int left = pushStick.get(id) - 1;
+                Player player = Bukkit.getPlayer(id);
+                if (left <= 0 || player == null) {
+                    pushStick.remove(id);
+                    if (player != null) {
+                        player.getInventory().setItem(pushSlot(), null);
+                        plugin.mensajes().send(player, "potenciador-empuje-fin");
+                    }
+                } else {
+                    pushStick.put(id, left);
+                }
+            }
+        }
+    }
+
+    private void freeze(Player player, int ticks) {
+        UUID id = player.getUniqueId();
+        if (!frozen.containsKey(id)) {
+            addFreezeModifier(player.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED));
+            addFreezeModifier(player.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH));
+        }
+        frozen.merge(id, ticks, Math::max);
+        player.setFreezeTicks(Math.max(player.getFreezeTicks(), 140));
+        plugin.sound(player, "congelar", 1f);
+    }
+
+    private void addFreezeModifier(org.bukkit.attribute.AttributeInstance attribute) {
+        if (attribute != null && attribute.getModifier(plugin.freezeKey()) == null) {
+            // -100%: no walking and no jumping. Transient, so it is never saved with the player.
+            attribute.addTransientModifier(new org.bukkit.attribute.AttributeModifier(plugin.freezeKey(), -1,
+                    org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+        }
+    }
+
+    private void unfreeze(Player player) {
+        for (org.bukkit.attribute.Attribute type : List.of(org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
+                org.bukkit.attribute.Attribute.JUMP_STRENGTH)) {
+            org.bukkit.attribute.AttributeInstance attribute = player.getAttribute(type);
+            if (attribute != null) {
+                attribute.removeModifier(plugin.freezeKey());
+            }
+        }
+        player.setFreezeTicks(0);
+    }
+
+    /** Hotbar slot of the push stick: the first one that isn't the leave item. */
+    private int pushSlot() {
+        return plugin.leaveItemSlot() == 0 ? 1 : 0;
+    }
+
+    private void givePushStick(Player player, int ticks) {
+        ItemStack stick = new ItemStack(Material.STICK);
+        ItemMeta meta = stick.getItemMeta();
+        meta.displayName(plugin.mensajes().get("objeto-empuje"));
+        meta.lore(plugin.mensajes().list("objeto-empuje-descripcion", Map.of()));
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(plugin.pushKey(), PersistentDataType.BYTE, (byte) 1);
+        stick.setItemMeta(meta);
+        player.getInventory().setItem(pushSlot(), stick);
+        player.getInventory().setHeldItemSlot(pushSlot());
+        pushStick.merge(player.getUniqueId(), ticks, Math::max);
+    }
+
+    /**
+     * An alive player hits another one with the push stick: no damage, just a strong push.
+     * Returns true if it was a push (the normal attack is then cancelled).
+     */
+    boolean tryPush(Player attacker, Player victim) {
+        if (!pushStick.containsKey(attacker.getUniqueId()) || !alive.contains(attacker.getUniqueId())
+                || !alive.contains(victim.getUniqueId())) {
+            return false;
+        }
+        ItemStack hand = attacker.getInventory().getItemInMainHand();
+        if (!hand.hasItemMeta() || !hand.getItemMeta().getPersistentDataContainer().has(plugin.pushKey())) {
+            return false;
+        }
+        Long last = lastPush.get(attacker.getUniqueId());
+        if (last != null && tickCount - last < 10) {
+            return true;
+        }
+        lastPush.put(attacker.getUniqueId(), tickCount);
+        Vector direction = victim.getLocation().toVector().subtract(attacker.getLocation().toVector()).setY(0);
+        if (direction.lengthSquared() < 1.0E-4) {
+            direction = attacker.getLocation().getDirection().setY(0);
+        }
+        direction.normalize().multiply(plugin.ajustes().pushStrength).setY(0.35);
+        victim.setVelocity(direction);
+        victim.getWorld().spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, victim.getLocation().add(0, 1, 0), 1);
+        plugin.sound(attacker, "empuje", 1f);
+        plugin.sound(victim, "empuje", 1f);
+        return true;
+    }
+
+    /** Removes freeze, push stick and pending power-ups of one player (leaving, falling...). */
+    private void clearPersonalEffects(Player player) {
+        UUID id = player.getUniqueId();
+        if (frozen.remove(id) != null) {
+            unfreeze(player);
+        }
+        if (pushStick.remove(id) != null) {
+            player.getInventory().setItem(pushSlot(), null);
+        }
+        lastPush.remove(id);
+        teleportOnReveal.remove(id);
+        repaintOnReveal.remove(id);
+    }
+
+    private void clearAllEffects() {
+        for (UUID id : new ArrayList<>(players)) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) {
+                clearPersonalEffects(player);
+            }
+        }
+        frozen.clear();
+        pushStick.clear();
+        lastPush.clear();
+        teleportOnReveal.clear();
+        repaintOnReveal.clear();
     }
 
     private Ajustes.Potenciador pickPowerup(Map<Ajustes.Potenciador, Double> weights) {
@@ -621,6 +909,7 @@ final class Partida {
         }
         estado = Estado.TERMINANDO;
         phaseTicks = plugin.ajustes().endSeconds * 20;
+        clearAllEffects();
         removePowerup();
         clearHotbars();
         hideBarFromAll();
@@ -717,6 +1006,13 @@ final class Partida {
         names.clear();
         earlyReveal.clear();
         extraBlock.clear();
+        frozen.clear();
+        pushStick.clear();
+        lastPush.clear();
+        teleportOnReveal.clear();
+        repaintOnReveal.clear();
+        memoryRound = false;
+        memoryHidden = false;
         removePowerup();
         round = 0;
         queue.clear();
@@ -742,6 +1038,7 @@ final class Partida {
         if (!now) {
             broadcast("partida-detenida", Map.of());
         }
+        clearAllEffects();
         for (UUID id : new ArrayList<>(players)) {
             Player player = Bukkit.getPlayer(id);
             if (player != null) {
@@ -781,8 +1078,9 @@ final class Partida {
         meta.displayName(plugin.mensajes().get("objeto-color", colorPlaceholders(color)));
         item.setItemMeta(meta);
         int leaveSlot = plugin.leaveItemSlot();
+        boolean hasStick = pushStick.containsKey(player.getUniqueId());
         for (int slot = 0; slot < 9; slot++) {
-            if (slot != leaveSlot) {
+            if (slot != leaveSlot && !(hasStick && slot == pushSlot())) {
                 player.getInventory().setItem(slot, item);
             }
         }
@@ -793,8 +1091,9 @@ final class Partida {
         for (UUID id : alive) {
             Player player = Bukkit.getPlayer(id);
             if (player != null) {
+                boolean hasStick = pushStick.containsKey(id);
                 for (int slot = 0; slot < 9; slot++) {
-                    if (slot != leaveSlot) {
+                    if (slot != leaveSlot && !(hasStick && slot == pushSlot())) {
                         player.getInventory().setItem(slot, null);
                     }
                 }

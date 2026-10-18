@@ -32,6 +32,8 @@ public final class BlockParty extends JavaPlugin {
     private NamespacedKey powerupKey;
     private NamespacedKey powerupIdKey;
     private NamespacedKey leaveItemKey;
+    private NamespacedKey freezeKey;
+    private NamespacedKey pushKey;
 
     /** Game runtime of each arena (lowercase name), created on first use. */
     private final Map<String, Partida> partidas = new HashMap<>();
@@ -41,11 +43,16 @@ public final class BlockParty extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        if (ActualizarConfig.update(this)) {
+            reloadConfig();
+        }
         ajustes.load(getConfig(), getLogger());
         mensajes.load(ajustes.language);
         powerupKey = new NamespacedKey(this, "potenciador");
         powerupIdKey = new NamespacedKey(this, "potenciador-id");
         leaveItemKey = new NamespacedKey(this, "salir");
+        freezeKey = new NamespacedKey(this, "congelado");
+        pushKey = new NamespacedKey(this, "empuje");
 
         arenas = new Arenas(this);
         arenas.load();
@@ -101,6 +108,7 @@ public final class BlockParty extends JavaPlugin {
 
     /** /bp reload: config and messages always; arenas only when no game is running. */
     void reloadAll(CommandSender sender) {
+        ActualizarConfig.update(this);
         reloadConfig();
         ajustes.load(getConfig(), getLogger());
         mensajes.load(ajustes.language);
@@ -143,6 +151,14 @@ public final class BlockParty extends JavaPlugin {
 
     NamespacedKey powerupIdKey() {
         return powerupIdKey;
+    }
+
+    NamespacedKey freezeKey() {
+        return freezeKey;
+    }
+
+    NamespacedKey pushKey() {
+        return pushKey;
     }
 
     // ---------------------------------------------------------------- leave item

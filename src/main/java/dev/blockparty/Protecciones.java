@@ -51,6 +51,22 @@ final class Protecciones implements Listener {
         }
     }
 
+    /**
+     * The push stick power-up. Paper fires this before any PvP or damage check, so it works
+     * even in worlds or regions with PvP off; the hit itself is cancelled (no damage).
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPreAttack(io.papermc.paper.event.player.PrePlayerAttackEntityEvent event) {
+        if (!(event.getAttacked() instanceof Player victim)) {
+            return;
+        }
+        Partida partida = plugin.partidaOf(event.getPlayer().getUniqueId());
+        if (partida != null && partida == plugin.partidaOf(victim.getUniqueId())
+                && partida.tryPush(event.getPlayer(), victim)) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onAttack(EntityDamageByEntityEvent event) {
         Object attacker = event.getDamager();

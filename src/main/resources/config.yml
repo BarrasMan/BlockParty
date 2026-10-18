@@ -2,6 +2,9 @@
 # After changing anything: /bp reload
 # The setting names are in Spanish; every one is explained in its comment.
 
+# Version of this file. Don't change it: BlockParty uses it to add the new settings of each update.
+config-version: 2
+
 # Language of the messages: en (English) or es (Spanish).
 # Texts are in plugins/BlockParty/messages_<language>.yml. Any other code (fr, de...)
 # creates messages_<code>.yml as a copy of the English file, ready to translate.
@@ -34,6 +37,14 @@ rondas:               # rounds
   bloques-de-caida: 2
   # Seconds the winner is shown before everyone is sent back.
   segundos-final: 6
+  # Memory rounds: the floor is shown for a few seconds and then everything turns grey.
+  # Players have to remember where the color was. Each arena can have its own chance
+  # with /bp setmemory <arena> <0-100>; this is the chance for arenas without one.
+  memoria:            # memory rounds
+    probabilidad: 0           # chance (%) of each round being a memory round (0 = never)
+    desde-ronda: 2            # first round that can be a memory round
+    segundos-a-la-vista: 3    # seconds the floor is shown before it turns grey
+    bloque: GRAY_WOOL         # block the floor turns into (must not be one of the colors)
 
 suelo:                # floor
   # Maximum size (width and length) allowed when saving a floor.
@@ -80,9 +91,17 @@ potenciadores:        # power-ups
     adelanto: 1        # see the next color 1 second earlier
     ceguera: 1         # short blindness for everyone else
     bloque-extra: 1    # the block under your feet does not disappear next round
+    congelar: 1        # freeze everyone else for a moment
+    teletransporte: 1  # when the color is called, you are teleported onto it
+    empuje: 1          # a stick that pushes the other players away
+    repintar: 1        # when the color is called, the cells around you turn that color
   segundos-velocidad: 6
   segundos-supersalto: 6
   segundos-ceguera: 3
+  segundos-congelar: 2     # how long the others can't move or jump
+  segundos-empuje: 10      # how long you keep the push stick
+  fuerza-empuje: 1.3       # how far the stick pushes (1 = a normal knockback hit, 2 = very far)
+  radio-repintar: 1        # 1 = 3x3 cells around you, 2 = 5x5...
 
 # Leave item: every player in the arena has it in the hotbar (waiting, playing and
 # spectating). Right click with it in hand = /bp leave.
@@ -125,10 +144,16 @@ sonidos:
   victoria: "ui.toast.challenge_complete"        # end of the game
   potenciador-aparece: "block.amethyst_block.chime"
   potenciador-coger: "entity.player.levelup"
+  memoria-empieza: "block.beacon.activate"       # memory round: the floor is shown
+  memoria-oculta: "block.beacon.deactivate"      # memory round: the floor turns grey
+  congelar: "block.glass.break"                  # you have been frozen
+  teletransporte: "entity.enderman.teleport"
+  empuje: "entity.player.attack.knockback"
+  repintar: "block.amethyst_block.resonate"
 
 musica:               # music
   volumen: 1.0
-  # Note block melodies. One is picked at random every round.
+  # Note block melodies (8 included). One is picked at random every round.
   #   sonido: instrument (block.note_block.harp, bell, pling, flute, bit, chime, xylophone, guitar...)
   #   ticks-por-nota: speed (20 ticks = 1 second; 2-3 fast, 4-5 slow)
   #   notas: separated by spaces. Numbers 0-24 = note block notes
@@ -151,3 +176,19 @@ musica:               # music
       sonido: "block.note_block.pling"
       ticks-por-nota: 2
       notas: "6+13 10 13 18 13 10 8+15 11 15 20 15 11 10+17 13 17 22 17 13 8+15 11 15 20 15 11"
+    fur-elise:
+      sonido: "block.note_block.chime"
+      ticks-por-nota: 3
+      notas: "22 21 22 21 22 17 20 18 15 - 6 10 15 17 - 10 14 17 18 - 10 22 21 22 21 22 17 20 18 15 - 6 10 15 17 - 10 18 17 15 - -"
+    can-can:
+      sonido: "block.note_block.xylophone"
+      ticks-por-nota: 2
+      notas: "6 - 6 8 11 10 8 13 - 13 - 13 15 10 11 8 - 8 - 8 11 10 8 6 18 17 15 13 11 10 8 6 - 6 8 11 10 8 13 - 13 - 13 15 10 11 8 - 8 - 8 11 10 8 6 13 8 10 6 - - -"
+    mountain-king:
+      sonido: "block.note_block.guitar"
+      ticks-por-nota: 3
+      notas: "5 7 8 10 12 8 12 - 11 7 11 - 10 6 10 - 5 7 8 10 12 8 12 17 15 12 8 12 15 - - -"
+    cucaracha:
+      sonido: "block.note_block.banjo"
+      ticks-por-nota: 2
+      notas: "6 6 6 11 - 15 - 6 6 6 11 - 15 - - - 11 11 10 10 8 8 6 - - - 6 6 6 10 - 13 - 6 6 6 10 - 13 - - - 18 20 18 16 15 13 11 - - -"

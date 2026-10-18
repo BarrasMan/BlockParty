@@ -18,7 +18,7 @@ final class Ajustes {
 
     enum Patron { CASILLAS, FRANJAS, ANILLOS, AJEDREZ, DIAGONALES }
 
-    enum Potenciador { VELOCIDAD, SUPERSALTO, ADELANTO, CEGUERA, BLOQUE_EXTRA }
+    enum Potenciador { VELOCIDAD, SUPERSALTO, ADELANTO, CEGUERA, BLOQUE_EXTRA, CONGELAR, TELETRANSPORTE, EMPUJE, REPINTAR }
 
     /** Language of the messages file (messages_&lt;language&gt;.yml). */
     String language;
@@ -40,6 +40,12 @@ final class Ajustes {
     int fallDepth;
     int endSeconds;
 
+    // Memory rounds: the floor is shown for a few seconds and then turns grey.
+    double memoryChance;
+    int memoryFromRound;
+    double memorySeconds;
+    org.bukkit.block.data.BlockData memoryBlock;
+
     // Floor
     int maxFloorSize;
     int blocksPerTick;
@@ -54,6 +60,10 @@ final class Ajustes {
     int speedSeconds;
     int jumpSeconds;
     int blindSeconds;
+    double freezeSeconds;
+    int pushSeconds;
+    double pushStrength;
+    int repaintRadius;
 
     // Leave item
     boolean leaveItemEnabled;
@@ -98,10 +108,26 @@ final class Ajustes {
         fallDepth = Math.max(1, c.getInt("rondas.bloques-de-caida", 2));
         endSeconds = Math.max(1, c.getInt("rondas.segundos-final", 6));
 
+        memoryChance = Math.max(0, Math.min(100, c.getDouble("rondas.memoria.probabilidad", 0)));
+        memoryFromRound = Math.max(1, c.getInt("rondas.memoria.desde-ronda", 2));
+        memorySeconds = Math.max(1, c.getDouble("rondas.memoria.segundos-a-la-vista", 3));
+        Material grey = Material.matchMaterial(c.getString("rondas.memoria.bloque", "GRAY_WOOL"));
+        if (grey == null || !grey.isBlock() || grey.isAir()) {
+            log.warning("rondas.memoria.bloque is not a valid block; using GRAY_WOOL.");
+            grey = Material.GRAY_WOOL;
+        }
+        memoryBlock = grey.createBlockData();
+
         maxFloorSize = Math.max(4, c.getInt("suelo.tamano-maximo", 64));
         blocksPerTick = Math.max(64, c.getInt("suelo.bloques-por-tick", 1024));
 
         loadColors(c, log);
+        for (ColorBP color : colors) {
+            if (color.material() == memoryBlock.getMaterial()) {
+                log.warning("rondas.memoria.bloque (" + color.material() + ") is also a floor color: "
+                        + "memory rounds would be confusing. Use another block.");
+            }
+        }
 
         patterns.clear();
         ConfigurationSection patternSection = c.getConfigurationSection("suelo.patrones");
@@ -131,6 +157,10 @@ final class Ajustes {
         speedSeconds = c.getInt("potenciadores.segundos-velocidad", 6);
         jumpSeconds = c.getInt("potenciadores.segundos-supersalto", 6);
         blindSeconds = c.getInt("potenciadores.segundos-ceguera", 3);
+        freezeSeconds = Math.max(0.5, c.getDouble("potenciadores.segundos-congelar", 2));
+        pushSeconds = Math.max(1, c.getInt("potenciadores.segundos-empuje", 10));
+        pushStrength = Math.max(0.2, c.getDouble("potenciadores.fuerza-empuje", 1.3));
+        repaintRadius = Math.max(1, Math.min(5, c.getInt("potenciadores.radio-repintar", 1)));
 
         leaveItemEnabled = c.getBoolean("objeto-salir.activado", true);
         Material leaveMaterial = Material.matchMaterial(c.getString("objeto-salir.objeto", "BARRIER"));
