@@ -20,11 +20,11 @@ final class Comandos implements TabExecutor {
 
     private static final List<String> PLAYER_SUBCOMMANDS = List.of("join", "leave", "list", "stats", "help");
     private static final List<String> ADMIN_SUBCOMMANDS = List.of("create", "delete", "pos1", "pos2", "setfloor",
-            "setlobby", "setspawn", "setspectator", "setexit", "setmemory", "enable", "disable", "start", "stop", "reload");
+            "setlobby", "setspawn", "setspectator", "setexit", "setmemory", "enable", "disable", "start", "stop", "event", "reload");
     private static final List<String> MOD_SUBCOMMANDS = List.of("start", "stop");
     /** Subcommands whose second argument is an arena name. */
     private static final List<String> WITH_ARENA = List.of("join", "delete", "setfloor", "setlobby", "setspawn",
-            "setspectator", "setexit", "setmemory", "enable", "disable", "start", "stop");
+            "setspectator", "setexit", "setmemory", "enable", "disable", "start", "stop", "event");
 
     private final BlockParty plugin;
     /** Corners marked with /bp pos1 and /bp pos2, per admin. */
@@ -232,6 +232,7 @@ final class Comandos implements TabExecutor {
                 plugin.partida(arena).stop(false);
                 msg().send(sender, "detenida", arenaName);
             }
+            case "event" -> event(sender, arena);
             default -> help(sender);
         }
     }
@@ -328,6 +329,65 @@ final class Comandos implements TabExecutor {
         corners.remove(player.getUniqueId());
         msg().send(sender, "suelo-guardado", Map.of("arena", arena.name, "ancho", String.valueOf(width),
                 "largo", String.valueOf(depth), "bloques", String.valueOf(width * depth), "y", String.valueOf(arena.y)));
+    }
+
+    /**
+     * /bp event <arena>: puts every online player in the waiting room of the arena, up to its
+     * maximum. Players already in a game (BlockParty, MobArena or TNTRun) and those with
+     * blockparty.event.exempt are left out. The usual countdown then starts by itself.
+     */
+    private void event(CommandSender sender, Arena arena) {
+        Map<String, String> arenaName = Map.of("arena", arena.name);
+        if (!arena.enabled) {
+            msg().send(sender, "arena-desactivada-jugador", arenaName);
+            return;
+        }
+        String missing = arena.missing(msg());
+        if (missing != null) {
+            msg().send(sender, "arena-incompleta", Map.of("arena", arena.name, "faltan", missing));
+            return;
+        }
+        Partida partida = plugin.partida(arena);
+        if (partida.isActive() || partida.estado() == Partida.Estado.RESTAURANDO) {
+            msg().send(sender, "evento-no-disponible", arenaName);
+            return;
+        }
+        // Everyone hears about it, also those who will be left out.
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            msg().send(online, "evento-anuncio", arenaName);
+        }
+        int joined = 0;
+        int busy = 0;
+        int full = 0;
+        int exempt = 0;
+        for (Player player : new ArrayList<>(Bukkit.getOnlinePlayers())) {
+            if (player.hasPermission("blockparty.event.exempt") || !player.hasPermission("blockparty.play")) {
+                exempt++;
+                continue;
+            }
+            if (plugin.partidaOf(player.getUniqueId()) == partida) {
+                joined++;
+                continue;
+            }
+            if (plugin.partidaOf(player.getUniqueId()) != null || OtrosMinijuegos.busy(player) || player.isDead()) {
+                busy++;
+                msg().send(player, "evento-ocupado", arenaName);
+                continue;
+            }
+            if (!partida.canJoin()) {
+                full++;
+                msg().send(player, "arena-llena-jugador", arenaName);
+                continue;
+            }
+            plugin.joinArena(player, arena);
+            if (plugin.partidaOf(player.getUniqueId()) == partida) {
+                joined++;
+            } else {
+                busy++;
+            }
+        }
+        msg().send(sender, "evento-resumen", Map.of("arena", arena.name, "entran", String.valueOf(joined),
+                "ocupados", String.valueOf(busy), "llena", String.valueOf(full), "exentos", String.valueOf(exempt)));
     }
 
     /** Chance (%) of a memory round in this arena, or "default" to use the one in config.yml. */

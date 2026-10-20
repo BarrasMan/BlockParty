@@ -157,6 +157,7 @@ ayuda-admin:
   - "&f/bp setmemory <arena> <0-100|default> &7- probabilidad de ronda de memoria"
   - "&f/bp enable|disable <arena> &7- activar o desactivar"
   - "&f/bp start|stop <arena> &7- forzar inicio o detener"
+  - "&f/bp event <arena> &7- evento: mete a todos los jugadores conectados"
   - "&f/bp reload &7- recargar la configuración"
 
 # ---------------------------------------------------------------- administración
@@ -178,6 +179,11 @@ arena-en-uso: "&cLa arena &f{arena} &ctiene jugadores o una partida en marcha. D
 no-se-puede-empezar: "&cNo se puede empezar &f{arena}&c: no hay nadie esperando o ya está en partida."
 forzado-inicio: "&aPartida de &f{arena} &aempezada."
 detenida: "&7Partida de &f{arena} &7detenida."
+# /bp event <arena>
+evento-anuncio: "&d&l¡EVENTO DE BLOCK PARTY! &7Todos a la arena &f{arena}&7. ¡Que empiece la fiesta!"
+evento-ocupado: "&7No entras en el evento de &f{arena} &7porque ya estás en otra partida."
+evento-no-disponible: "&cEn &f{arena} &cya hay una partida en marcha: espera a que termine para hacer el evento."
+evento-resumen: "&aEvento en &f{arena}&a: &f{entran} &aentran. &7Fuera: {ocupados} en otra partida, {llena} por arena llena, {exentos} con permiso de exención."
 mira-un-bloque: "&cMira a un bloque (a menos de 50 bloques)."
 pos1-marcada: "&aEsquina 1 marcada en &f{x}, {y}, {z}&a."
 pos2-marcada: "&aEsquina 2 marcada en &f{x}, {y}, {z}&a."

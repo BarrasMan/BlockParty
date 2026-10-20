@@ -1,5 +1,5 @@
 name: BlockParty
-version: "1.1.0"
+version: "1.1.1"
 main: dev.blockparty.BlockParty
 api-version: "26.1"
 description: Block Party minigame for Paper
@@ -18,6 +18,9 @@ permissions:
     default: op
   blockparty.moderar:
     description: Force start and stop games (/bp start, /bp stop) without being able to set up arenas
+    default: false
+  blockparty.event.exempt:
+    description: No entrar automáticamente en los eventos (/bp event)
     default: false
   blockparty.bypass.comandos:
     description: Use any command while inside a game
