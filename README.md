@@ -38,7 +38,7 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
 
 ## Installation
 
-1. Download `BlockParty-1.1.0.jar` and put it in your server's `plugins` folder.
+1. Download `BlockParty-1.1.1.jar` and put it in your server's `plugins` folder.
 2. Restart the server. A full restart is needed; `/reload` is not enough.
 3. Build an arena and set it up. See **[docs/SETUP.md](docs/SETUP.md)**.
 
@@ -74,6 +74,7 @@ Alias: `/bp` = `/blockparty`.
 | `/bp enable\|disable <arena>` | Enable or disable an arena | `blockparty.admin` |
 | `/bp start <arena>` | Start now, without waiting for the countdown | `blockparty.admin` or `blockparty.moderar` |
 | `/bp stop <arena>` | Stop the game (no winners, no rewards) | `blockparty.admin` or `blockparty.moderar` |
+| `/bp event <arena>` | **Event:** puts every online player in the arena's waiting room (up to its maximum). Players already in a game (BlockParty, MobArena, TNTRun) are left out | `blockparty.admin` |
 | `/bp reload` | Reload `config.yml` and the messages | `blockparty.admin` |
 
 ## Permissions
@@ -84,6 +85,7 @@ Alias: `/bp` = `/blockparty`.
 | `blockparty.admin` | op | Set up arenas, place and remove signs, everything else |
 | `blockparty.moderar` | nobody | Start and stop games without being able to set up arenas (for moderators) |
 | `blockparty.bypass.comandos` | nobody | Use any command while inside a game |
+| `blockparty.event.exempt` | nobody | Never pulled into an event (`/bp event`), for example for staff |
 
 ## Signs
 
@@ -110,7 +112,7 @@ Requires **JDK 25** and **Maven**:
 mvn package
 ```
 
-The plugin jar is created at `target/BlockParty-1.1.0.jar`.
+The plugin jar is created at `target/BlockParty-1.1.1.jar`.
 
 ## Documentation
 

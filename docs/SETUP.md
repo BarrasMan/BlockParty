@@ -87,6 +87,7 @@ Other admin commands:
 | `/bp disable <arena>` | Disable the arena (stops the game if there is one) |
 | `/bp start <arena>` | Start now, without the countdown or the minimum players |
 | `/bp stop <arena>` | Stop the game (no winners, no rewards) |
+| `/bp event <arena>` | Event: every online player joins the arena's waiting room (up to its maximum); the countdown starts as usual. Players in another game and those with `blockparty.event.exempt` are left out, and you get a summary |
 | `/bp delete <arena>` | Delete the arena |
 | `/bp setmemory <arena> <0-100\|default>` | Chance (%) of a memory round in this arena; `default` uses `rondas.memoria.probabilidad` |
 | `/bp reload` | Reload `config.yml` and the messages |

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+### Added
+- **`/bp event <arena>`** (admin): puts every online player in the arena's waiting room, up to its maximum, and announces the event to the whole server. The countdown starts as usual. Players already in a game (BlockParty, MobArena or TNTRun) or with the new `blockparty.event.exempt` permission are left out, and the admin gets a summary of who joined and who didn't.
+
 ## 1.1.0
 
 ### Added
