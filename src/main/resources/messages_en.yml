@@ -59,6 +59,14 @@ titulo-memoria: "&e&lMEMORY ROUND!"
 subtitulo-memoria: "&7Remember where every color is"
 barra-memoria: "&e&lRemember the floor! &f{segundos}s"
 memoria-oculta: "&eThe floor turned grey! &7Do you remember where each color was?"
+# Sudden death (past the last round) and ties.
+titulo-muerte-subita: "&4&l☠ SUDDEN DEATH! ☠"
+subtitulo-muerte-subita: "&7Until only one is left"
+ronda-muerte-subita: "&4☠ &cSudden death: round &f{ronda}&c. &f{vivos} &cleft. Faster and faster!"
+barra-musica-muerte-subita: "&4☠ &fSudden death · round {ronda} &4☠"
+titulo-empate: "&e&lTIE!"
+subtitulo-empate: "&7Nobody wins yet: one more round!"
+empate: "&eTie! &7The &f{vivos} &7players left fell together: they come back for another round."
 
 # ---------------------------------------------------------------- end
 titulo-ganador: "&6&l{ganadores} WINS!"

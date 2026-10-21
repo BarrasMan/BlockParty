@@ -40,6 +40,16 @@ final class Ajustes {
     int fallDepth;
     int endSeconds;
 
+    // Sudden death: past the last round with several players alive, the game goes on.
+    boolean suddenDeath;
+    double suddenMusicStep;
+    double suddenReactionStep;
+    double suddenMusicMin;
+    double suddenReactionMin;
+    int suddenMaxExtra;
+    /** If everyone left falls in the same round, they all come back for another round. */
+    boolean tieReplays;
+
     // Memory rounds: the floor is shown for a few seconds and then turns grey.
     double memoryChance;
     int memoryFromRound;
@@ -107,6 +117,14 @@ final class Ajustes {
         fallPause = Math.max(0.5, c.getDouble("rondas.pausa-tras-quitar", 2));
         fallDepth = Math.max(1, c.getInt("rondas.bloques-de-caida", 2));
         endSeconds = Math.max(1, c.getInt("rondas.segundos-final", 6));
+
+        suddenDeath = c.getBoolean("rondas.muerte-subita.activado", true);
+        suddenMusicStep = Math.max(0, c.getDouble("rondas.muerte-subita.menos-musica", 0.3));
+        suddenReactionStep = Math.max(0, c.getDouble("rondas.muerte-subita.menos-reaccion", 0.1));
+        suddenMusicMin = Math.max(0.5, c.getDouble("rondas.muerte-subita.musica-minima", 1.5));
+        suddenReactionMin = Math.max(0.25, c.getDouble("rondas.muerte-subita.reaccion-minima", 0.6));
+        suddenMaxExtra = Math.max(1, c.getInt("rondas.muerte-subita.rondas-extra-maximas", 30));
+        tieReplays = c.getBoolean("rondas.empate-otra-ronda", true);
 
         memoryChance = Math.max(0, Math.min(100, c.getDouble("rondas.memoria.probabilidad", 0)));
         memoryFromRound = Math.max(1, c.getInt("rondas.memoria.desde-ronda", 2));

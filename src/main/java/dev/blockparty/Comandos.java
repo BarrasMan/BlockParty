@@ -155,11 +155,11 @@ final class Comandos implements TabExecutor {
     }
 
     private void help(CommandSender sender) {
-        for (var line : msg().list("ayuda-jugador", Map.of())) {
+        for (var line : msg().helpList("ayuda-jugador")) {
             sender.sendMessage(line);
         }
         if (sender.hasPermission("blockparty.admin")) {
-            for (var line : msg().list("ayuda-admin", Map.of())) {
+            for (var line : msg().helpList("ayuda-admin")) {
                 sender.sendMessage(line);
             }
         }

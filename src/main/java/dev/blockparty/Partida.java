@@ -94,6 +94,10 @@ final class Partida {
     private final Map<UUID, Integer> pushStick = new HashMap<>();
     private final Map<UUID, Long> lastPush = new HashMap<>();
 
+    /** Past the last round with several players still alive: the game goes on, faster every round. */
+    private boolean suddenDeath;
+    private int extraRounds;
+
     private boolean memoryRound;
     private boolean memoryHidden;
     private int memoryTicks;
@@ -323,6 +327,8 @@ final class Partida {
         startedWith.addAll(players);
         alive.clear();
         alive.addAll(players);
+        suddenDeath = false;
+        extraRounds = 0;
         roundReached.clear();
         plugin.arenas().markDirty(arena);
 
@@ -440,13 +446,14 @@ final class Partida {
 
     private void startMusic() {
         fase = Fase.MUSICA;
-        phaseTicks = Math.max(20, (int) Math.round(plugin.ajustes().musicSeconds(round) * 20));
+        phaseTicks = Math.max(20, (int) Math.round(musicSeconds() * 20));
         List<Melodia> melodies = plugin.ajustes().melodies;
         melody = melodies.get(random.nextInt(melodies.size()));
         noteIndex = 0;
         noteTicks = 0;
         bar.color(BossBar.Color.PINK);
-        bar.name(plugin.mensajes().get("barra-musica", Map.of("ronda", String.valueOf(round))));
+        bar.name(plugin.mensajes().get(suddenDeath ? "barra-musica-muerte-subita" : "barra-musica",
+                Map.of("ronda", String.valueOf(round))));
         bar.progress(1f);
         forEachPlayer(p -> p.showBossBar(bar));
         maybeSpawnPowerup();
@@ -482,7 +489,7 @@ final class Partida {
 
     private void reveal() {
         fase = Fase.REACCION;
-        reactionTicks = Math.max(10, (int) Math.round(plugin.ajustes().reactionSeconds(round) * 20));
+        reactionTicks = Math.max(5, (int) Math.round(reactionSeconds() * 20));
         phaseTicks = reactionTicks;
         removePowerup();
         ColorBP color = palette.get(target);
@@ -612,19 +619,96 @@ final class Partida {
     }
 
     private void endRound() {
-        int max = plugin.ajustes().maxRounds;
+        Ajustes ajustes = plugin.ajustes();
+        int max = ajustes.maxRounds;
         if (alive.isEmpty()) {
-            // Everyone left fell in the same round: they all win.
-            finishWith(new ArrayList<>(fellThisRound));
+            if (ajustes.tieReplays && startedWith.size() >= 2 && revivable() >= 2
+                    && (!suddenDeath || extraRounds < ajustes.suddenMaxExtra)) {
+                // Everyone left fell together: nobody wins yet, they all come back.
+                reviveTie();
+                round++;
+                if (suddenDeath) {
+                    extraRounds++;
+                }
+                beginRound();
+            } else {
+                // Everyone left fell in the same round: they all win.
+                finishWith(new ArrayList<>(fellThisRound));
+            }
         } else if (alive.size() == 1 && startedWith.size() >= 2) {
             finishWith(new ArrayList<>(alive));
         } else if (round >= max) {
-            finishWith(new ArrayList<>(alive));
+            if (ajustes.suddenDeath && alive.size() >= 2 && extraRounds < ajustes.suddenMaxExtra) {
+                if (!suddenDeath) {
+                    suddenDeath = true;
+                    Component main = plugin.mensajes().get("titulo-muerte-subita");
+                    Component sub = plugin.mensajes().get("subtitulo-muerte-subita");
+                    forEachPlayer(p -> {
+                        p.showTitle(title(main, sub, 100, 2000, 400));
+                        plugin.sound(p, "muerte-subita", 1f);
+                    });
+                }
+                extraRounds++;
+                round++;
+                broadcast("ronda-muerte-subita", Map.of("ronda", String.valueOf(round), "vivos", String.valueOf(alive.size())));
+                beginRound();
+            } else {
+                finishWith(new ArrayList<>(alive));
+            }
         } else {
             round++;
             broadcast("ronda-superada", Map.of("ronda", String.valueOf(round), "vivos", String.valueOf(alive.size())));
             beginRound();
         }
+    }
+
+    /** Seconds of music this round; in sudden death it keeps going down every extra round. */
+    private double musicSeconds() {
+        Ajustes ajustes = plugin.ajustes();
+        if (!suddenDeath) {
+            return ajustes.musicSeconds(round);
+        }
+        double base = ajustes.musicSeconds(ajustes.maxRounds) - extraRounds * ajustes.suddenMusicStep;
+        return Math.max(Math.min(ajustes.suddenMusicMin, ajustes.musicSeconds(ajustes.maxRounds)), base);
+    }
+
+    /** Seconds to reach the color; in sudden death it keeps going down every extra round. */
+    private double reactionSeconds() {
+        Ajustes ajustes = plugin.ajustes();
+        if (!suddenDeath) {
+            return ajustes.reactionSeconds(round);
+        }
+        double base = ajustes.reactionSeconds(ajustes.maxRounds) - extraRounds * ajustes.suddenReactionStep;
+        return Math.max(Math.min(ajustes.suddenReactionMin, ajustes.reactionSeconds(ajustes.maxRounds)), base);
+    }
+
+    /** Players who fell this round and are still in the arena (online). */
+    private int revivable() {
+        int count = 0;
+        for (UUID id : fellThisRound) {
+            if (players.contains(id) && Bukkit.getPlayer(id) != null) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** A tie: everyone who fell this round goes back onto the floor for another round. */
+    private void reviveTie() {
+        Component main = plugin.mensajes().get("titulo-empate");
+        Component sub = plugin.mensajes().get("subtitulo-empate");
+        for (UUID id : new ArrayList<>(fellThisRound)) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || !players.contains(id)) {
+                continue;
+            }
+            alive.add(id);
+            roundReached.remove(id);
+            player.setFallDistance(0f);
+            player.teleport(arena.spawn);
+        }
+        forEachPlayer(p -> p.showTitle(title(main, sub, 100, 1500, 300)));
+        broadcast("empate", Map.of("vivos", String.valueOf(alive.size())));
     }
 
     private void checkFalls() {
@@ -1013,6 +1097,8 @@ final class Partida {
         repaintOnReveal.clear();
         memoryRound = false;
         memoryHidden = false;
+        suddenDeath = false;
+        extraRounds = 0;
         removePowerup();
         round = 0;
         queue.clear();
@@ -1141,7 +1227,7 @@ final class Partida {
                 "max", String.valueOf(arena.maxPlayers(plugin.ajustes())),
                 "min", String.valueOf(arena.minPlayers(plugin.ajustes())),
                 "ronda", String.valueOf(round),
-                "rondas", String.valueOf(plugin.ajustes().maxRounds),
+                "rondas", suddenDeath ? "∞" : String.valueOf(plugin.ajustes().maxRounds),
                 "vivos", String.valueOf(alive.size()),
                 "tiempo", String.format("%d:%02d", seconds / 60, seconds % 60),
                 "segundos", String.valueOf(countdownLeft));

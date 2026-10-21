@@ -88,6 +88,30 @@ final class Mensajes {
         return result;
     }
 
+    /**
+     * Like {@link #list} for the help lists: a messages file from an older version keeps its
+     * own lines, and the bundled lines of commands it doesn't mention yet are added at the end.
+     */
+    List<Component> helpList(String key) {
+        if (!messages.contains(key)) {
+            return list(key, Map.of());
+        }
+        List<String> lines = new ArrayList<>(messages.getStringList(key));
+        String own = String.join("\n", lines).toLowerCase(java.util.Locale.ROOT);
+        java.util.regex.Pattern command = java.util.regex.Pattern.compile("/bp ([a-z]+)");
+        for (String line : defaults.getStringList(key)) {
+            java.util.regex.Matcher matcher = command.matcher(line.toLowerCase(java.util.Locale.ROOT));
+            if (matcher.find() && !own.contains("/bp " + matcher.group(1))) {
+                lines.add(line);
+            }
+        }
+        List<Component> result = new ArrayList<>();
+        for (String line : lines) {
+            result.add(colorize(line));
+        }
+        return result;
+    }
+
     /** Chat message with the configured prefix. */
     void send(CommandSender to, String key, Map<String, String> placeholders) {
         to.sendMessage(colorize(raw("prefijo", Map.of()) + raw(key, placeholders)));

@@ -3,7 +3,7 @@
 # The setting names are in Spanish; every one is explained in its comment.
 
 # Version of this file. Don't change it: BlockParty uses it to add the new settings of each update.
-config-version: 2
+config-version: 3
 
 # Language of the messages: en (English) or es (Spanish).
 # Texts are in plugins/BlockParty/messages_<language>.yml. Any other code (fr, de...)
@@ -22,7 +22,7 @@ sala-espera:          # lobby
   cuenta-atras-llena: 10
 
 rondas:               # rounds
-  maximo: 25          # maximum rounds (everyone still standing after the last one wins)
+  maximo: 25          # last round; if several are still standing, sudden death (see below)
   # Seconds of music: starts at 'musica-inicial' and goes down little by little to
   # 'musica-minima', which is reached at round 'rondas-hasta-minimo'.
   musica-inicial: 10
@@ -37,6 +37,18 @@ rondas:               # rounds
   bloques-de-caida: 2
   # Seconds the winner is shown before everyone is sent back.
   segundos-final: 6
+  # If everyone left falls in the same round, nobody wins yet: they all go back onto
+  # the floor for another round (false = they all win together).
+  empate-otra-ronda: true
+  # Sudden death: if several players are still alive after the last round ('maximo'),
+  # the game goes on, faster every round, until only one is left.
+  muerte-subita:      # sudden death
+    activado: true
+    menos-musica: 0.3           # seconds less of music every extra round
+    menos-reaccion: 0.1         # seconds less to reach the color every extra round
+    musica-minima: 1.5          # it never goes below these
+    reaccion-minima: 0.6
+    rondas-extra-maximas: 30    # safety limit: after this many extra rounds, everyone left wins
   # Memory rounds: the floor is shown for a few seconds and then everything turns grey.
   # Players have to remember where the color was. Each arena can have its own chance
   # with /bp setmemory <arena> <0-100>; this is the chance for arenas without one.
@@ -150,6 +162,7 @@ sonidos:
   teletransporte: "entity.enderman.teleport"
   empuje: "entity.player.attack.knockback"
   repintar: "block.amethyst_block.resonate"
+  muerte-subita: "entity.wither.spawn"           # sudden death begins
 
 musica:               # music
   volumen: 1.0

@@ -77,8 +77,8 @@ Then run `/bp reload`, and put the values back when you are done.
 
 ## G. End and rewards
 - [ ] **One winner**: when only one is left → title "X WINS!", announcement to the whole server, 50 to the winner and 5 to each player (both see it in chat). Needs Vault + an economy plugin.
-- [ ] **Several winners**: both reach the last round alive (`maximo: 3`) → both win and split the 50 (25 each).
-- [ ] **Everyone falls at once**: both stand on a wrong color in the same round → both win.
+- [ ] **Sudden death**: with `maximo: 3`, two players survive round 3 → title "SUDDEN DEATH!", the game goes on, each round faster, until one falls. With `muerte-subita.activado: false` both win and split the 50.
+- [ ] **Everyone falls at once**: both stand on a wrong color in the same round → "TIE!", both go back onto the floor for another round. With `empate-otra-ronda: false` both win.
 - [ ] After a few seconds everyone gets their things back and the floor is back to the original.
 - [ ] `/bp stats` → games played, wins and best round. `/bp stats <other>` works.
 - [ ] A game forced with only 1 player (`/bp start`) → says there are no rewards.

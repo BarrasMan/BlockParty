@@ -58,6 +58,14 @@ titulo-memoria: "&e&l¡RONDA DE MEMORIA!"
 subtitulo-memoria: "&7Memoriza dónde está cada color"
 barra-memoria: "&e&l¡Memoriza el suelo! &f{segundos}s"
 memoria-oculta: "&e¡El suelo se ha vuelto gris! &7¿Te acuerdas de dónde estaba cada color?"
+# Muerte súbita (pasada la última ronda) y empates.
+titulo-muerte-subita: "&4&l☠ ¡MUERTE SÚBITA! ☠"
+subtitulo-muerte-subita: "&7Hasta que solo quede uno"
+ronda-muerte-subita: "&4☠ &cMuerte súbita: ronda &f{ronda}&c. Quedan &f{vivos}&c. ¡Cada vez más rápido!"
+barra-musica-muerte-subita: "&4☠ &fMuerte súbita · ronda {ronda} &4☠"
+titulo-empate: "&e&l¡EMPATE!"
+subtitulo-empate: "&7Nadie gana todavía: ¡otra ronda!"
+empate: "&e¡Empate! &7Los &f{vivos} &7que quedaban han caído a la vez: vuelven para otra ronda."
 
 # ---------------------------------------------------------------- final
 titulo-ganador: "&6&l¡{ganadores} GANA!"

@@ -118,7 +118,9 @@ The setting names are in Spanish; the comments in `config.yml` explain each one 
 | `language` | `en` or `es` (or any code, see the README) |
 | `jugadores.minimo` / `maximo` | Minimum players to start and maximum per arena |
 | `sala-espera.cuenta-atras` / `cuenta-atras-llena` | Countdown: 30 s, or 10 s when the arena is full |
-| `rondas.maximo` | Maximum rounds (if several players reach it, they all win) |
+| `rondas.maximo` | Last round. If several players are still alive after it, sudden death begins |
+| `rondas.muerte-subita` | Sudden death: on/off, seconds of music and reaction removed every extra round, their minimums and a safety limit of extra rounds |
+| `rondas.empate-otra-ronda` | `true`: if everyone left falls in the same round, they all come back for another round (`false`: they all win) |
 | `rondas.musica-*` / `reaccion-*` / `rondas-hasta-minimo` | Increasing difficulty |
 | `rondas.memoria` | Memory rounds: default chance, first round, seconds the floor is shown and the grey block |
 | `suelo.tipo-bloque` | `WOOL`, `CONCRETE` or `TERRACOTTA` |

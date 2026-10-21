@@ -19,7 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 final class ActualizarConfig {
 
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     /** Settings added in config version 2 (BlockParty 1.1.0). */
     private static final List<String> ADDED_IN_2 = List.of(
@@ -42,6 +42,12 @@ final class ActualizarConfig {
             "musica.melodias.can-can",
             "musica.melodias.mountain-king",
             "musica.melodias.cucaracha");
+
+    /** Settings added in config version 3 (BlockParty 1.2.0). */
+    private static final List<String> ADDED_IN_3 = List.of(
+            "rondas.empate-otra-ronda",
+            "rondas.muerte-subita",
+            "sonidos.muerte-subita");
 
     private ActualizarConfig() {
     }
@@ -67,7 +73,12 @@ final class ActualizarConfig {
             return false;
         }
         int added = 0;
-        for (String path : ADDED_IN_2) {
+        List<String> paths = new java.util.ArrayList<>();
+        if (version < 2) {
+            paths.addAll(ADDED_IN_2);
+        }
+        paths.addAll(ADDED_IN_3);
+        for (String path : paths) {
             if (!user.contains(path) && defaults.contains(path)) {
                 added += copy(defaults, user, path);
             }

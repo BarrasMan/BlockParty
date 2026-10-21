@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- **Sudden death**: if several players are still alive after the last round (`rondas.maximo`), the game goes on. Every extra round has less music and less time to reach the color (`rondas.muerte-subita`), until only one player is left. A safety limit of extra rounds ends the game if nobody ever falls.
+- **Ties replay**: if everyone left falls in the same round, nobody wins yet and they all go back onto the floor for another round (`rondas.empate-otra-ronda`, on by default).
+
+### Fixed
+- `/bp help` now also lists commands added in newer versions (`/bp setmemory`, `/bp event`) when the server's messages file comes from an older version.
+
 ## 1.1.1
 
 ### Added

@@ -5,6 +5,7 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
 ## Features
 
 - **Rounds that get harder**: the music and the time to reach the color both get shorter round by round.
+- **Always one winner**: if several players survive the last round, **sudden death** begins and every extra round is faster until only one is left. If everyone left falls at the same time, nobody wins yet and they all come back for another round.
 - **Five floor patterns**: mixed random tiles (1x1, 2x2, 3x3), stripes, rings, checkerboard and diagonals, each with a configurable chance.
 - **Note block music**: eight built-in melodies (Ode to Joy, Twinkle Twinkle, Korobeiniki, Party, Für Elise, Can-Can, In the Hall of the Mountain King and La Cucaracha), and you can add your own in `config.yml`.
 - **Nine power-ups** that appear on the floor:
@@ -38,7 +39,7 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
 
 ## Installation
 
-1. Download `BlockParty-1.1.1.jar` and put it in your server's `plugins` folder.
+1. Download `BlockParty-1.2.0.jar` and put it in your server's `plugins` folder.
 2. Restart the server. A full restart is needed; `/reload` is not enough.
 3. Build an arena and set it up. See **[docs/SETUP.md](docs/SETUP.md)**.
 
@@ -112,7 +113,7 @@ Requires **JDK 25** and **Maven**:
 mvn package
 ```
 
-The plugin jar is created at `target/BlockParty-1.1.1.jar`.
+The plugin jar is created at `target/BlockParty-1.2.0.jar`.
 
 ## Documentation
 
