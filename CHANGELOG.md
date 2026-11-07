@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+### Fixed
+- Join signs could get stuck showing an old state (for example "1/8" with nobody in the arena) after leaving or finishing a game. A sign in an unloaded chunk couldn't be rewritten; now it is refreshed as soon as its chunk loads again, and every 10 seconds all signs in loaded chunks are checked against the real state (only changed signs are rewritten).
+- A player teleported far away while in a game (`/spawn`, `/tp`, another plugin, or staff with the command bypass) stayed counted in the arena, so the sign kept showing them. Now they leave the game properly (their things are given back) and then go where they were teleported.
+
 ## 1.2.0
 
 ### Added

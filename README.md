@@ -19,11 +19,11 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
   - **Repaint**: when the color is called, the cells around you turn that color.
 - **Memory rounds**: the floor is shown for a few seconds and then everything turns grey, so players must remember where their color was. Each arena can have its own chance (`/bp setmemory`).
 - **Several arenas** running at the same time, each with its own scoreboard, music and colors.
-- **Join signs** that show the arena state and player count live.
+- **Join signs** that show the arena state and player count live, and never get stuck on an old count.
 - **Leave item**: a barrier in the hotbar; right click it to leave the game.
 - **Players' things are always safe.** Inventory, armor, health, food, experience, effects and game mode are saved to disk on join and given back on leave. This also holds after a disconnect, a restart or a crash.
 - **The floor is always restored.** A backup is taken when the floor is saved, and it is put back after every game, even after a crash.
-- **Protections inside the arena**: no damage, no hunger, no PvP, no building, no item drops. Teleport commands like `/spawn` or `/home` are blocked, and you choose which commands are allowed.
+- **Protections inside the arena**: no damage, no hunger, no PvP, no building, no item drops. Teleport commands like `/spawn` or `/home` are blocked, and you choose which commands are allowed. If something else teleports a player far away (staff, another plugin), they leave the game properly and get their things back.
 - **Rewards**: money for the winner(s) and for taking part (needs Vault), plus console commands.
 - **Statistics**: games played, wins and best round per player (`/bp stats`).
 - **Lightweight**: the floor is painted a few blocks per tick, and no task runs while an arena is idle.
@@ -39,7 +39,7 @@ A Block Party minigame for **Paper**. Music plays while everyone dances on a col
 
 ## Installation
 
-1. Download `BlockParty-1.2.0.jar` and put it in your server's `plugins` folder.
+1. Download `BlockParty-1.2.1.jar` and put it in your server's `plugins` folder.
 2. Restart the server. A full restart is needed; `/reload` is not enough.
 3. Build an arena and set it up. See **[docs/SETUP.md](docs/SETUP.md)**.
 
@@ -90,7 +90,7 @@ Alias: `/bp` = `/blockparty`.
 
 ## Signs
 
-Place a sign with `[BlockParty]` on the first line and the arena name on the second. It updates by itself (Waiting / Starting / In game / Disabled, and `3/16` players), and players join by clicking it. Admins remove it by breaking it while sneaking.
+Place a sign with `[BlockParty]` on the first line and the arena name on the second. It updates by itself (Waiting / Starting / In game / Disabled, and `3/16` players), and players join by clicking it. Admins remove it by breaking it while sneaking. A sign far from every player is refreshed as soon as someone comes near it again.
 
 ## Configuration
 
@@ -113,7 +113,7 @@ Requires **JDK 25** and **Maven**:
 mvn package
 ```
 
-The plugin jar is created at `target/BlockParty-1.2.0.jar`.
+The plugin jar is created at `target/BlockParty-1.2.1.jar`.
 
 ## Documentation
 

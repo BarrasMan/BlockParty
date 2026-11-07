@@ -1,13 +1,16 @@
 package dev.blockparty;
 
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.Chunk;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Sign;
@@ -21,6 +24,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
 
 /** Join signs: line 1 [BlockParty], line 2 the arena. They show its state and players. */
 final class Carteles implements Listener {
@@ -117,6 +121,37 @@ final class Carteles implements Listener {
         plugin.mensajes().send(event.getPlayer(), "cartel-quitado", Map.of("arena", arena.name));
     }
 
+    /**
+     * A sign in an unloaded chunk can't be rewritten, so it would keep showing an old state
+     * (for example "1/8" after the last player left). When its chunk loads again, refresh it.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChunkLoad(ChunkLoadEvent event) {
+        Chunk chunk = event.getChunk();
+        String world = chunk.getWorld().getName();
+        Set<Arena> touched = new HashSet<>();
+        for (Arena arena : plugin.arenas().all()) {
+            for (String key : arena.signs) {
+                String[] parts = key.split(";");
+                if (parts.length == 4 && parts[0].equals(world)) {
+                    try {
+                        if ((Integer.parseInt(parts[1]) >> 4) == chunk.getX()
+                                && (Integer.parseInt(parts[3]) >> 4) == chunk.getZ()) {
+                            touched.add(arena);
+                            break;
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Broken key: update() forgets it.
+                    }
+                }
+            }
+        }
+        if (!touched.isEmpty()) {
+            // Next tick, once the chunk (and its signs) is fully loaded.
+            Bukkit.getScheduler().runTask(plugin, () -> touched.forEach(this::update));
+        }
+    }
+
     /** Rewrites every sign of the arena; signs that no longer exist are forgotten. */
     void update(Arena arena) {
         Component[] lines = lines(arena);
@@ -133,10 +168,20 @@ final class Carteles implements Listener {
             if (world == null) {
                 continue;
             }
-            int x = Integer.parseInt(parts[1]);
-            int y = Integer.parseInt(parts[2]);
-            int z = Integer.parseInt(parts[3]);
+            int x;
+            int y;
+            int z;
+            try {
+                x = Integer.parseInt(parts[1]);
+                y = Integer.parseInt(parts[2]);
+                z = Integer.parseInt(parts[3]);
+            } catch (NumberFormatException e) {
+                it.remove();
+                changed = true;
+                continue;
+            }
             if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+                // Refreshed by onChunkLoad when someone comes close again.
                 continue;
             }
             BlockState state = world.getBlockAt(x, y, z).getState();
@@ -146,10 +191,16 @@ final class Carteles implements Listener {
                 continue;
             }
             SignSide front = sign.getSide(Side.FRONT);
+            boolean same = true;
             for (int i = 0; i < 4; i++) {
-                front.line(i, lines[i]);
+                if (!lines[i].equals(front.line(i))) {
+                    same = false;
+                    front.line(i, lines[i]);
+                }
             }
-            sign.update();
+            if (!same) {
+                sign.update();
+            }
         }
         if (changed) {
             plugin.arenas().save();

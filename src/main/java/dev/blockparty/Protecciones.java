@@ -5,6 +5,7 @@ import java.util.Locale;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.Location;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -185,6 +186,39 @@ final class Protecciones implements Listener {
                 || event.getCause() == PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT)) {
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * Someone in a game was teleported far away by a command or another plugin (/spawn, /tp,
+     * a staff member with bypass...). They are taken out of the game properly, so the arena and
+     * its signs stop counting them, and then sent where they were going.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleportAway(PlayerTeleportEvent event) {
+        Player player = event.getPlayer();
+        Partida partida = plugin.partidaOf(player.getUniqueId());
+        if (partida == null || !farFromArena(partida.arena, event.getTo())) {
+            return;
+        }
+        Location destination = event.getTo().clone();
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline() || plugin.partidaOf(player.getUniqueId()) != partida) {
+                return;
+            }
+            partida.leave(player, true);
+            plugin.mensajes().send(player, "has-salido", java.util.Map.of("arena", partida.arena.name));
+            player.teleport(destination);
+        });
+    }
+
+    private static boolean farFromArena(Arena arena, Location to) {
+        // The spectator point counts too: eliminated players are sent there and must stay in the game.
+        return to != null && far(arena.lobby, to) && far(arena.spawn, to) && far(arena.spectator, to);
+    }
+
+    private static boolean far(Location point, Location to) {
+        return point == null || point.getWorld() == null || to.getWorld() == null
+                || !point.getWorld().equals(to.getWorld()) || point.distanceSquared(to) > 150 * 150;
     }
 
     /** Only whitelisted commands work inside an arena (teleports like /spawn, /home, /is go are blocked). */

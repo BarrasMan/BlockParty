@@ -81,6 +81,9 @@ public final class BlockParty extends JavaPlugin {
             carteles.updateAll();
             getLogger().info(arenas.all().size() + " arena(s) loaded.");
         });
+        // Safety net: every 10 seconds the signs in loaded chunks are rewritten with the real state,
+        // so a missed change never stays on a sign for long.
+        getServer().getScheduler().runTaskTimer(this, () -> carteles.updateAll(), 200L, 200L);
     }
 
     @Override

@@ -25,6 +25,8 @@ Then run `/bp reload`, and put the values back when you are done.
 - [ ] Click the sign → you join. The sign goes to 1/16.
 - [ ] When the game starts the sign shows "In game"; when it ends it goes back to "Waiting".
 - [ ] `/bp disable test` → "Disabled". Breaking it while sneaking (admin) removes it.
+- [ ] Join from the sign, walk far away from it (or `/bp leave` from somewhere else), then come back → the sign shows 0/16, not the old count.
+- [ ] An admin with `blockparty.bypass.comandos` joins and uses `/spawn` → they leave the game, get their things back and appear at spawn; the sign drops back to 0/16.
 
 ## C. Joining and leaving
 - [ ] Join with items in your inventory, low health, some hunger, experience, a potion effect, and in survival mode.

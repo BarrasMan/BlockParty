@@ -103,7 +103,7 @@ Give `blockparty.moderar` to let someone start and stop games (`/bp start`, `/bp
 2. Write:
    - Line 1: `[BlockParty]`
    - Line 2: the arena name, for example `party`
-3. The sign changes by itself and shows the state (**Waiting / Starting / In game / Disabled**) and the players (`3/16`).
+3. The sign changes by itself and shows the state (**Waiting / Starting / In game / Disabled**) and the players (`3/16`). If nobody is near it when something changes, it catches up as soon as someone comes close again.
 4. Players join by **clicking** the sign.
 5. To remove it: break it **while sneaking**. Only admins can break it.
 
